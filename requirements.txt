@@ -1,5 +1,6 @@
 flask
 transformers
-torch
+--find-links https://download.pytorch.org/whl/cpu/torch_stable.html
+torch==2.2.1+cpu
 sentencepiece
 gunicorn
