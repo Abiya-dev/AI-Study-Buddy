@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Study Buddy Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f1f5f9; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        h1 { text-align: center; color: #38bdf8; letter-spacing: 2px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+        .full-width { grid-column: span 2; }
+        h2 { color: #7dd3fc; font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 8px; }
+        input, textarea { width: 100%; padding: 10px; margin: 10px 0; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-blue { background: #38bdf8; color: #0f172a; }
+        .btn-purple { background: #a855f7; color: white; }
+        .btn-green { background: #10b981; color: white; }
+        .btn-orange { background: #f59e0b; color: white; }
+        .result-box { margin-top: 15px; padding: 15px; background: #0f172a; border-radius: 8px; border-left: 4px solid #38bdf8; white-space: pre-line; min-height: 40px; font-size: 0.95rem; }
+        
+        /* Flashcard Reveal Style */
+        .flashcard-box { background: #1e293b; border: 2px dashed #38bdf8; padding: 20px; text-align: center; cursor: pointer; border-radius: 12px; margin-top: 10px; }
+        .hidden { display: none; }
+        .visible { display: block; color: #10b981; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 AI Study Buddy Pro</h1>
+
+        <div class="grid">
+            <div class="card">
+                <h2>🔍 Detailed Explanation</h2>
+                <input type="text" id="expIn" placeholder="Topic...">
+                <button class="btn-blue" onclick="callApi('explain', 'expIn', 'expRes')">Explain</button>
+                <div id="expRes" class="result-box">Waiting...</div>
+            </div>
+
+            <div class="card">
+                <h2>📋 All Possible Questions</h2>
+                <input type="text" id="allIn" placeholder="Topic...">
+                <button class="btn-purple" onclick="callApi('all_questions', 'allIn', 'allRes')">Generate All Questions</button>
+                <div id="allRes" class="result-box" style="border-left-color: #a855f7;">Waiting...</div>
+            </div>
+
+            <div class="card">
+                <h2>🗂️ Study Flashcard</h2>
+                <input type="text" id="flashIn" placeholder="Topic...">
+                <button class="btn-orange" onclick="getFlashcard()">Create Flashcard</button>
+                <div id="flashDisplay" class="flashcard-box" style="display:none;" onclick="toggleFlash()">
+                    <div id="flashQue" style="font-weight: bold;"></div>
+                    <div id="flashAns" class="hidden"></div>
+                    <small style="color: #94a3b8; display: block; margin-top: 10px;">(Click to reveal answer)</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>✍️ Note Summarizer</h2>
+                <textarea id="sumIn" rows="3" placeholder="Paste notes..."></textarea>
+                <button class="btn-green" onclick="callApi('summarize', 'sumIn', 'sumRes')">Summarize</button>
+                <div id="sumRes" class="result-box" style="border-left-color: #10b981;">Waiting...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function callApi(route, inputId, resultId) {
+            const val = document.getElementById(inputId).value;
+            const resBox = document.getElementById(resultId);
+            if(!val) return;
+            resBox.innerHTML = "<i>AI is working...</i>";
+            const payload = route === 'summarize' ? {notes: val} : {topic: val};
+            try {
+                const response = await fetch('/' + route, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                resBox.innerText = data.result;
+            } catch (e) { resBox.innerText = "Error: Backend unreachable."; }
+        }
+
+        async function getFlashcard() {
+            const topic = document.getElementById("flashIn").value;
+            if(!topic) return;
+            const response = await fetch('/flashcard', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({topic: topic})
+            });
+            const data = await response.json();
+            document.getElementById("flashQue").innerText = data.question;
+            document.getElementById("flashAns").innerText = data.answer;
+            document.getElementById("flashAns").className = "hidden";
+            document.getElementById("flashDisplay").style.display = "block";
+        }
+
+        function toggleFlash() {
+            const ans = document.getElementById("flashAns");
+            ans.className = (ans.className === "hidden") ? "visible" : "hidden";
+        }
+    </script>
+</body>
+</html>
